@@ -1,0 +1,15 @@
+build/
+Debug/
+Release/
+*.o
+*.d
+*.lst
+*.elf
+*.bin
+*.hex
+*.map
+.mxproject
+*-backups/
+*.kicad_prl
+fp-info-cache
+*.lck
