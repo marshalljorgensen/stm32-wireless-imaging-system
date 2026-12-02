@@ -1,77 +1,32 @@
 # STM32L452 Wireless Imaging System
 
-A custom STM32L452 board running FreeRTOS. It captures JPEG images from an OV2640 camera, pulls GPS coordinates from a separate board over CAN, reads a proximity sensor, and sends images wirelessly through an ESP32-C6 to a custom 8051-based computer.
+Custom STM32L452 board for my ECEN 435 (Embedded Systems) class at UNL, Fall 2026. It takes pictures with an OV2640 camera, gets GPS coordinates from another board over CAN, reads a proximity sensor, and sends images over Wi-Fi to the [8051 computer](https://github.com/mjorg526/8051-computer-system) I built in a previous class. The STM32 sends each image to an ESP32-C6, which sends it over Wi-Fi to an ESP-01S on the 8051 board. The ESP-01S passes it to the 8051 over UART at 19200 baud, and the 8051 draws it on its LCD.
 
-Built for ECEN 435 (Embedded Systems) at the University of Nebraska–Lincoln, Fall 2026.
+<p align="center"><img src="images/board.jpg" width="550" alt="STM32 imaging board"></p>
 
-## What it does
+## Firmware
 
-- **Camera:** captures JPEG images from an OV2640 module over SPI (configured over I²C) and streams them over UART with DMA to an ESP32-C6 for wireless transfer
-- **GPS:** retrieves coordinates from a separate GPS board over CAN
-- **Proximity sensing:** polls a VCNL4040 proximity sensor over I²C every 500 ms, started and stopped from the command line
-- **Display:** prints status to an SSD1306 OLED over I²C
-- **USB-C command line:** a USB CDC terminal for controlling the board
+Written in C with the STM32 HAL and FreeRTOS. There are four tasks:
 
-### USB commands
+- cam: captures a JPEG and sends it to the ESP32-C6 over UART using DMA
+- gps: requests coordinates from the GPS board over CAN
+- USB: command line over USB CDC
+- prox: polls the VCNL4040 proximity sensor over I2C every 500 ms
 
-| Command | Action |
-|---|---|
-| `help` | List available commands |
-| `pic`  | Capture an image and send it to the ESP32-C6 |
-| `gps`  | Request GPS coordinates over CAN |
-| `prox` | Start streaming proximity readings |
-| `exit` | Stop proximity readings and return to the menu |
+Each shared peripheral (SPI1, I2C1, USB) has a mutex. Semaphores are used as flags between tasks and DMA callbacks, and queues pass commands to the USB and prox tasks. Status is shown on an SSD1306 OLED.
 
-## Firmware architecture (FreeRTOS)
-
-| Task | Role |
-|---|---|
-| `cam`  | Image capture and DMA transfer to the ESP32-C6 |
-| `gps`  | CAN communication with the GPS board |
-| `USB`  | Command-line interface over USB CDC |
-| `prox` | Proximity sensor polling |
-
-- **Mutexes** protect each shared peripheral (SPI1, I2C1, USB).
-- **Semaphores** act as event flags between tasks and DMA callbacks (camera trigger, SPI receive complete, UART transmit complete, GPS request).
-- **Queues** pass commands to the USB task and on/off commands to the proximity task.
-
-Written in C using the STM32 HAL, configured with STM32CubeMX.
+USB commands: `help`, `pic`, `gps`, `prox` (start proximity readings), `exit` (stop them).
 
 ## Hardware
 
-Custom 2-layer surface-mount PCB designed in KiCad (64.3 × 57.3 mm) with ground stitching.
-
-| Part | Function |
-|---|---|
-| STM32L452CET6 | Main microcontroller |
-| ESP32-C6-WROOM-1 | Wi-Fi link |
-| OV2640 (ArduCAM Mini 2MP) | Camera |
-| VCNL4040 | Proximity sensor |
-| SN65HVD231 | CAN transceiver |
-| IS62WVS2568 | SPI SRAM |
-| SSD1306 | 128×64 OLED |
-| XC6210 | 3.3 V LDO |
-| USB4105 | USB-C connector |
-
-KiCad project and Gerbers are in [`hardware/`](hardware/).
-
-## Repository layout
-
-```
-firmware/   Application code, CubeMX project (Code.ioc), Makefile, linker script
-hardware/   KiCad schematic, PCB layout, Gerbers
-```
+2-layer surface-mount board designed in KiCad, 64.3 x 57.3 mm, with ground stitching. Main parts: STM32L452CET6, ESP32-C6-WROOM-1, ArduCAM OV2640 module, VCNL4040, SN65HVD231 CAN transceiver, IS62WVS2568 SPI SRAM, SSD1306 OLED, XC6210 LDO and a USB-C connector. The KiCad files and Gerbers are in `hardware/`.
 
 ## Building
 
-This repo contains only my application code and the CubeMX configuration. Vendor and third-party code is not included:
+Only my code and the CubeMX config are in this repo. To build:
 
-1. Open `firmware/Code.ioc` in STM32CubeMX and click **Generate Code**. This restores the STM32 HAL, CMSIS, FreeRTOS and USB device middleware.
-2. Add the third-party drivers used by this project:
-   - ArduCAM driver and STM32 SPI/DMA camera transfer code (`ArduCAM.c/.h`, `ov2640_regs.h`, `spi.c/.h`), adapted from ArduCAM's STM32 examples: https://github.com/ArduCAM
-   - SSD1306 OLED library (`ssd1306.c/.h`, fonts, `ssd1306_conf.h`): https://github.com/afiskon/stm32-ssd1306
-3. Build with `make` (arm-none-eabi-gcc) and flash with an ST-Link.
+1. Open `firmware/Code.ioc` in STM32CubeMX and generate code. This adds the HAL, CMSIS, FreeRTOS and USB middleware.
+2. Add the third-party drivers I used: the ArduCAM driver and its STM32 SPI/DMA example code (https://github.com/ArduCAM) and the SSD1306 library (https://github.com/afiskon/stm32-ssd1306).
+3. Run `make` and flash with an ST-Link.
 
-## Third-party code
-
-Files generated by STM32CubeMX keep their original STMicroelectronics license headers; my code lives in the `USER CODE` sections and in `delay.c`, `gps.c`, `prox.c` and `usb.c`. The camera SPI/DMA transfer layer (`spi.c`) is based on ArduCAM's example code and is not included.
+CubeMX-generated files keep their STMicroelectronics license headers. My code is in the USER CODE sections and in `delay.c`, `gps.c`, `prox.c` and `usb.c`.
