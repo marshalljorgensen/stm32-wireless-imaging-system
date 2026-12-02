@@ -1,6 +1,6 @@
 # STM32L452 Wireless Imaging System
 
-Custom STM32L452 board for my ECEN 435 (Embedded Systems) class at UNL, Fall 2026. It takes pictures with an OV2640 camera, gets GPS coordinates from another board over CAN, reads a proximity sensor, and sends images over Wi-Fi to the [8051 computer](https://github.com/mjorg526/8051-computer-system) I built in a previous class. The STM32 sends each image to an ESP32-C6, which sends it over Wi-Fi to an ESP-01S on the 8051 board. The ESP-01S passes it to the 8051 over UART at 19200 baud, and the 8051 draws it on its LCD.
+Custom STM32L452 board for my ECEN 435 (Embedded Systems) class at UNL, Fall 2026. It takes pictures with an OV2640 camera, gets GPS coordinates from another board over CAN, reads a proximity sensor, and sends images over Wi-Fi to the [8051 computer](https://github.com/marshalljorgensen/8051-computer-system) I built in a previous class. The STM32 sends each image to an ESP32-C6, which sends it over Wi-Fi to an ESP-01S on the 8051 board. The ESP-01S passes it to the 8051 over UART at 19200 baud, and the 8051 draws it on its LCD.
 
 <p align="center"><img src="images/board.jpg" width="550" alt="STM32 imaging board"></p>
 
